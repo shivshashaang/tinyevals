@@ -1,10 +1,16 @@
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class Case(BaseModel):
-    """One test case: an input and (optionally) the expected output."""
+    """One test case: an input and (optionally) the expected output.
+
+    Unknown fields are rejected, so a typo like `expect=` fails loudly instead of
+    silently leaving `expected` as None.
+    """
+
+    model_config = ConfigDict(extra="forbid")
 
     id: str
     input: Any

@@ -53,3 +53,24 @@ line like `3/4 passed (75%), mean score 0.81`). Standard library only.
 
 **Interview line:** "`summarize` is data, `print_table` is presentation — you can assert on
 `Summary` in CI and only use the table for humans."
+
+## Step 4 — Load and save cases (JSONL)
+
+**Built:** `jsonl.py` with `load_cases(path)` and `save_results(results, path)`. Accepts `str` or
+`PathLike`, UTF-8 always, blank lines skipped. Bad lines raise
+`ValueError("cases.jsonl:7: missing required field(s): id")` — `file:line:` so editors can jump to it.
+
+**Design choices:**
+- Distinct messages for invalid JSON, non-object lines, missing `id`/`input`, and type errors
+  (e.g. numeric `id`). Pydantic errors are flattened into one readable line, chained with `from`.
+- Always `ValueError`, even for "line is a list not an object" (ruff prefers `TypeError` there;
+  overridden with a comment) — callers should only need one `except`.
+- `Case` now forbids unknown fields. Otherwise `{"expect": 4}` loads silently with
+  `expected=None` and every case "fails" for a confusing reason.
+- `save_results` uses `model_dump_json(fallback=repr)`: a system that returns a non-JSON object
+  shouldn't make you lose a 500-case run at the save step. This needs pydantic >= 2.11, so the
+  dependency floor moved from `>=2` to `>=2.11` (verified: 2.10.6 lacks `fallback`).
+- Module named `jsonl.py`, not `io.py`, to avoid confusion with the stdlib `io`.
+
+**Interview line:** "JSONL because each line is independent — you can append, stream, `grep` and
+diff it, and a bad line gets an error with its line number instead of breaking the whole file."
