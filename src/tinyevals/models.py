@@ -20,8 +20,9 @@ class Grade(BaseModel):
 
 
 class CaseResult(BaseModel):
-    """A case, what the system returned, and how it was graded."""
+    """A case, what the system returned, how it was graded, and how long it took."""
 
     case: Case
     output: Any = None
     grade: Grade
+    duration_ms: float = 0.0
