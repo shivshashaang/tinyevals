@@ -192,3 +192,28 @@ extra is missing. Checked that the name `tinyevals` is unclaimed on PyPI and Tes
 
 **Interview line:** "Trusted publishing means there's no PyPI token to leak — GitHub proves to PyPI
 which repo and workflow is asking, and only the publish job gets that permission."
+
+## Step 9 — Dogfood in causal-agent (branch `use-tinyevals`, local, not pushed)
+
+**Built:** causal-agent's `evaluate()` now runs each approach through `tinyevals.run`: one `Case`
+per dataset (input = dataset id), the approach as the system, and a grader that applies
+`numeric_close(0.10)`. `print_table` is logged after each approach. ADR 006 there records it.
+
+**Design choices:**
+- causal-agent's tolerance is 0.10 *outcome standard deviations*, not 0.10 raw units. Applying
+  `numeric_close(0.10)` to raw ATEs would silently change the metric, so the grader divides the
+  estimate and true ATE by the outcome SD first. Same rule, same 0.10.
+- causal-agent promises ground truth is read only after an approach answers. Rather than putting
+  the true ATE in `Case.expected` up front, the grader loads it — `run()` only calls the grader
+  after the system returns, so the promise holds.
+- Published numbers still come from causal-agent's own `score_answer`; a new test checks the
+  tinyevals table's PASS rows equal the datasets `Score` counts as within 0.10 SD.
+- tinyevals never raises, but causal-agent wants bugs to crash: the system/grader record
+  unexpected exceptions and `evaluate` re-raises the original after `run()`. API errors still
+  become `api_error` rows. Tests cover both.
+- Dependency pinned to a GitHub commit via `[tool.uv.sources]` so CI's `uv sync --locked` works;
+  locally also `pip install -e ../tinyeval`. Switch to `tinyevals>=0.1.0` after PyPI.
+- Step 7's numpy-scalar fix mattered here: estimates are numpy floats.
+
+**Interview line:** "Adopting my own library exposed a units mismatch — the project's tolerance
+is in standard deviations — so I standardized inside the grader instead of bending the library."
