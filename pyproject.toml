@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tinyevals"
-version = "0.0.1"
+dynamic = ["version"]
 description = "Small, typed evals for functions and LLMs: cases, graders, and a runner."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,11 +13,15 @@ authors = [{ name = "Shivshashaang Haribhaskar" }]
 dependencies = ["pydantic>=2.11"]
 
 [project.optional-dependencies]
-anthropic = ["anthropic>=0.51"]
-dev = ["pytest>=8", "ruff", "mypy", "anthropic>=0.51"]
+anthropic = ["anthropic>=0.51", "numpy"]
+# Linters pinned so a new release can't turn CI red without a code change.
+dev = ["pytest>=8", "ruff==0.17.6", "mypy==2.4.1", "anthropic>=0.51", "numpy"]
 
 [project.urls]
 Repository = "https://github.com/shivshashaang/tinyevals"
+
+[tool.hatch.version]
+path = "src/tinyevals/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tinyevals"]

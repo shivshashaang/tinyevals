@@ -1,4 +1,5 @@
 import math
+import numbers
 from typing import Any
 
 from tinyevals.models import Case, Grade
@@ -6,8 +7,9 @@ from tinyevals.runner import Grader
 
 
 def _is_number(value: Any) -> bool:
+    # numbers.Real covers int, float, Fraction and numpy scalars (np.float32, np.int64).
     # bool is a subclass of int, but True == 1 is almost never what an eval means.
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return isinstance(value, numbers.Real) and not isinstance(value, bool)
 
 
 def _pass() -> Grade:
@@ -20,7 +22,11 @@ def _fail(reason: str) -> Grade:
 
 def exact_match(case: Case, output: Any) -> Grade:
     """Pass when the output equals the expected value exactly."""
-    if output == case.expected:
+    try:
+        equal = bool(output == case.expected)
+    except Exception as exc:  # noqa: BLE001 - e.g. numpy arrays have no single truth value
+        return _fail(f"cannot compare output with expected: {type(exc).__name__}: {exc}")
+    if equal:
         return _pass()
     return _fail(f"expected {case.expected!r}, got {output!r}")
 
@@ -41,7 +47,10 @@ def numeric_close(tol: float) -> Grader:
             return _fail(f"output is not a number: {output!r}")
         if not _is_number(case.expected):
             return _fail(f"expected value is not a number: {case.expected!r}")
-        diff = abs(output - case.expected)
+        try:
+            diff = abs(float(output) - float(case.expected))
+        except OverflowError:
+            return _fail(f"number too large to compare: {output!r} vs {case.expected!r}")
         # isclose absorbs float noise on the boundary: abs(1.1 - 1.0) is 0.10000000000000009.
         if diff <= tol or math.isclose(diff, tol):
             return _pass()
@@ -55,6 +64,8 @@ def contains(substring: str, case_sensitive: bool = False) -> Grader:
 
     Fails (never raises) when the output is not a string.
     """
+    if not isinstance(substring, str):
+        raise TypeError(f"substring must be a str, got {type(substring).__name__}")
     needle = substring if case_sensitive else substring.casefold()
 
     def grade(case: Case, output: Any) -> Grade:

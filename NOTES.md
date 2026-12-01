@@ -125,3 +125,50 @@ by Claude). Tests swap in a fake `anthropic` module via `sys.modules` — no net
 
 **Interview line:** "Adapters are just functions that return a `str -> str` judge; the SDK is an
 optional extra imported lazily, so the core library has exactly one dependency: pydantic."
+
+## Step 7 — Maintainer review
+
+I reviewed the whole repo (API, edge cases, typing, Python 3.10, packaging, CI) as a strict
+maintainer, then fixed what was real. 111 → 128 tests.
+
+**Fixed:**
+1. `numeric_close` rejected numpy scalars (`np.float32`, `np.int64` aren't `int`/`float`
+   subclasses) — would have broken causal-agent in step 9. Now uses `numbers.Real` (still
+   excluding `bool`; complex fails). numpy added to `[dev]` so the numpy test runs in CI.
+2. Graders could still raise when called directly: `exact_match` on numpy-like values whose `==`
+   has no truth value; `numeric_close` on huge ints (`OverflowError` in `float`/`isclose`);
+   `contains(123, case_sensitive=True)` raised `TypeError` at grade time. Now: failed Grades for
+   bad outputs, and a `TypeError` at setup for a non-str `substring` (config error, raised early).
+3. `Grade.score` wasn't validated: `Grade(score=7)` or NaN corrupted `mean_score`. Now
+   `Field(ge=0, le=1)`. A custom grader returning 7.0 inside `run()` becomes "grader error: ...".
+4. No `py.typed` marker — downstream mypy users would have seen the "typed" library as untyped.
+5. `load_cases` failed on UTF-8 files with a BOM (Notepad's default); now reads `utf-8-sig`.
+6. `load_cases` accepted duplicate ids, making `Summary.failures` ambiguous; now
+   `ValueError("...:3: duplicate id 'a' (first on line 1)")`.
+7. Typing: `run(cases: list[Case])` rejected tuples/generators under mypy. Now `Iterable[Case]`;
+   `summarize`/`print_table` take `Sequence` (they iterate twice); `save_results` takes `Iterable`.
+8. Version was in two places; now `__init__.__version__` is the single source (hatch dynamic
+   version). A test asserts installed metadata matches.
+9. CI installed unpinned ruff/mypy. This ruff release already enables extra rules (BLE, TRY, FURB)
+   by default, so CI could go red with no code change. Pinned in `[dev]`. CI also runs
+   `examples/quickstart.py` now.
+10. `examples/llm_judge.py`: `answers.__getitem__` → a named `system()` function (readability).
+
+**Skipped, and why:**
+- `print_table` can raise `UnicodeEncodeError` when stdout is a pipe with a legacy Windows
+  codepage and a reason contains e.g. emoji. That's the environment's stdout encoding
+  (`PYTHONIOENCODING=utf-8` / `-X utf8`), and our own reasons are ASCII. Adding a `file=` /
+  encoding option would be a feature beyond the plan.
+- NaN in `expected` round-trips through JSON as `null` (pydantic's default). Rare; changing JSON
+  conventions isn't worth the surprise.
+- Ctrl-C mid-run discards partial results. Returning partials needs a different API (generator or
+  callback) — a feature, not a fix.
+- `Case.id` must be a string (`{"id": 7}` is rejected with a clear message). Silent coercion
+  would hide typos in generated files; the strictness is deliberate.
+- `Grader` alias lives in `runner.py` rather than `models.py`. Cosmetic; no user impact.
+- `mypy` only runs on `src`, per CLAUDE.md. Tests are annotated but not strict-checked.
+- `anthropic_judge` doesn't set provider-specific options (effort, fallbacks): they vary by model
+  and would make the adapter less generic. Users needing them can write a 5-line judge.
+
+**Interview line:** "A review isn't a list of everything — it's deciding what's a real bug for a
+real user. The numpy one mattered because my own project would have hit it the next day."

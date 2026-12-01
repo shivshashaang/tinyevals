@@ -118,3 +118,57 @@ def test_numeric_close_reason_is_ascii() -> None:
 
 def test_numeric_close_just_outside_tol_fails() -> None:
     assert not numeric_close(0.1)(_case(1.0), 1.1001).passed
+
+
+# review fixes
+
+
+class _NoTruth:
+    """Like a numpy array: == returns something whose truth value is ambiguous."""
+
+    def __eq__(self, other: object) -> Any:
+        return self
+
+    def __bool__(self) -> bool:
+        raise ValueError("truth value is ambiguous")
+
+    __hash__ = None  # type: ignore[assignment]
+
+
+def test_exact_match_uncomparable_output_fails_cleanly() -> None:
+    grade = exact_match(_case([1, 2]), _NoTruth())
+    assert not grade.passed
+    assert grade.reason.startswith("cannot compare output with expected: ValueError")
+
+
+def test_numeric_close_accepts_other_real_types() -> None:
+    from fractions import Fraction
+
+    assert numeric_close(0.01)(_case(0.5), Fraction(1, 2)).passed
+    assert numeric_close(0.01)(_case(Fraction(1, 2)), 0.5).passed
+
+
+def test_numeric_close_accepts_numpy_scalars() -> None:
+    np = pytest.importorskip("numpy")
+    assert numeric_close(0.01)(_case(0.25), np.float32(0.25)).passed
+    assert numeric_close(0)(_case(3), np.int64(3)).passed
+
+
+def test_numeric_close_rejects_complex() -> None:
+    assert not numeric_close(0.1)(_case(1.0), 1 + 0j).passed
+
+
+def test_numeric_close_huge_int_fails_cleanly() -> None:
+    grade = numeric_close(0.1)(_case(0), 10**400)
+    assert not grade.passed
+    assert grade.reason.startswith("number too large to compare")
+
+
+def test_numeric_close_inf_tol_passes_anything_finite() -> None:
+    assert numeric_close(math.inf)(_case(0), 1e300).passed
+
+
+@pytest.mark.parametrize("case_sensitive", [True, False])
+def test_contains_rejects_non_str_substring(case_sensitive: bool) -> None:
+    with pytest.raises(TypeError, match="substring must be a str"):
+        contains(123, case_sensitive)  # type: ignore[arg-type]

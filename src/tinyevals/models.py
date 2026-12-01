@@ -1,6 +1,6 @@
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Case(BaseModel):
@@ -18,10 +18,10 @@ class Case(BaseModel):
 
 
 class Grade(BaseModel):
-    """What a grader returns for one output."""
+    """What a grader returns for one output. `score` must be between 0.0 and 1.0."""
 
     passed: bool
-    score: float  # 0.0 to 1.0
+    score: float = Field(ge=0.0, le=1.0)
     reason: str = ""
 
 

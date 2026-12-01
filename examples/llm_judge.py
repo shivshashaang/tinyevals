@@ -28,4 +28,10 @@ grader = llm_judge(
     judge=anthropic_judge(model="claude-opus-5-5", max_tokens=1024),
 )
 
-print_table(run(answers.__getitem__, cases, grader))
+
+
+def system(question: str) -> str:
+    return answers[question]
+
+
+print_table(run(system, cases, grader))

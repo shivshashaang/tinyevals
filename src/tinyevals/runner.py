@@ -1,5 +1,5 @@
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from tinyevals.models import Case, CaseResult, Grade
@@ -11,7 +11,7 @@ def _error_grade(prefix: str, exc: Exception) -> Grade:
     return Grade(passed=False, score=0.0, reason=f"{prefix}: {type(exc).__name__}: {exc}")
 
 
-def run(system: Callable[[Any], Any], cases: list[Case], grader: Grader) -> list[CaseResult]:
+def run(system: Callable[[Any], Any], cases: Iterable[Case], grader: Grader) -> list[CaseResult]:
     """Run every case through `system` and grade the output.
 
     Never raises because of a case: if `system` raises, the case gets a failed

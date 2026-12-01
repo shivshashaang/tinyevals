@@ -65,3 +65,25 @@ def test_duration_is_recorded() -> None:
 
 def test_empty_cases() -> None:
     assert run(lambda x: x, [], exact_match) == []
+
+
+def test_run_accepts_any_iterable_of_cases() -> None:
+    cases = (Case(id=str(i), input=i, expected=i) for i in range(3))
+    assert [r.grade.passed for r in run(lambda x: x, cases, exact_match)] == [True] * 3
+
+
+def test_grader_returning_out_of_range_score_is_a_grader_error() -> None:
+    def sloppy(case: Case, output: Any) -> Grade:
+        return Grade(passed=True, score=7.0)
+
+    [result] = run(lambda x: x, [Case(id="a", input=1)], sloppy)
+    assert not result.grade.passed
+    assert result.grade.reason.startswith("grader error: ValidationError")
+
+
+@pytest.mark.parametrize("score", [-0.1, 1.01, float("nan")])
+def test_grade_score_must_be_in_range(score: float) -> None:
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        Grade(passed=False, score=score)

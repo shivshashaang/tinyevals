@@ -109,3 +109,27 @@ def test_save_results_empty(tmp_path: Path) -> None:
 def test_case_rejects_unknown_fields() -> None:
     with pytest.raises(ValidationError):
         Case(id="a", input=1, expect=2)  # type: ignore[call-arg]
+
+
+def test_load_cases_utf8_bom(tmp_path: Path) -> None:
+    path = tmp_path / "bom.jsonl"
+    path.write_bytes(b'\xef\xbb\xbf{"id": "a", "input": 1}\n')
+    assert load_cases(path) == [Case(id="a", input=1)]
+
+
+def test_load_cases_duplicate_id(tmp_path: Path) -> None:
+    path = _write(
+        tmp_path / "dup.jsonl",
+        '{"id": "a", "input": 1}',
+        '{"id": "b", "input": 2}',
+        '{"id": "a", "input": 3}',
+    )
+    with pytest.raises(ValueError, match=r":3: duplicate id 'a' \(first on line 1\)"):
+        load_cases(path)
+
+
+def test_save_results_accepts_generator(tmp_path: Path) -> None:
+    results = run(lambda x: x, [Case(id="a", input=1)], exact_match)
+    out = tmp_path / "r.jsonl"
+    save_results((r for r in results), out)
+    assert len(out.read_text(encoding="utf-8").splitlines()) == 1
