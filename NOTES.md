@@ -16,3 +16,23 @@ failed `Grade(score=0, reason="error: <Type>: <message>")` and the loop moves on
 
 **Interview line:** "One bad case shouldn't cost you the other 499, so the runner turns exceptions
 into failed grades with the exception type in the reason, but still lets Ctrl-C through."
+
+## Step 2 — Two more graders
+
+**Built:** `numeric_close(tol)` and `contains(substring, case_sensitive=False)`, both grader
+factories, exported from `tinyevals`. Also exported the `Grader` type alias so users can annotate
+their own graders.
+
+**Design choices:**
+- Factories: the grader signature is fixed at `(case, output) -> Grade`, so configuration (`tol`,
+  `substring`) has to be captured in a closure. The factory validates config once, up front:
+  `numeric_close(-1)` raises `ValueError` at setup — that's a programmer error, not a bad output.
+- `numeric_close` rejects `bool` (True == 1 is never what you mean) and strings (no silent
+  coercion of `"3.0"`); both become failed grades. NaN/inf fail naturally.
+- A test exposed float noise: `abs(1.1 - 1.0) > 0.1`. The boundary now also accepts
+  `math.isclose(diff, tol)`, so the documented "inclusive" boundary actually holds.
+- `contains` uses `casefold()` rather than `lower()` so `"STRASSE"` matches `"straße"`.
+- Reasons are ASCII (`+/-`, not `±`) so they print cleanly on Windows consoles.
+
+**Interview line:** "The runner only knows `(case, output) -> Grade`; a factory like
+`numeric_close(0.1)` is how you bake a parameter into that fixed shape — it's a closure."
