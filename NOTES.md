@@ -36,3 +36,20 @@ their own graders.
 
 **Interview line:** "The runner only knows `(case, output) -> Grade`; a factory like
 `numeric_close(0.1)` is how you bake a parameter into that fixed shape — it's a closure."
+
+## Step 3 — Summary report
+
+**Built:** `report.py` with `Summary` (Pydantic: total, passed, pass_rate, mean_score, failures),
+`summarize(results)`, and `print_table(results)` (id, PASS/FAIL, score, ms, reason, then a summary
+line like `3/4 passed (75%), mean score 0.81`). Standard library only.
+
+**Design choices:**
+- Empty input returns `pass_rate=0.0`, `mean_score=0.0` rather than dividing by zero or returning
+  `None` — keeps the type a plain `float`.
+- `print_table` calls `summarize` for its footer so the two can never disagree.
+- Reasons are collapsed to one line before truncating to 60 chars (an LLM judge's multi-line reason
+  would otherwise break the table); truncation ends in `...` and the result is exactly 60 chars.
+- The id column sizes itself to the longest id.
+
+**Interview line:** "`summarize` is data, `print_table` is presentation — you can assert on
+`Summary` in CI and only use the table for humans."

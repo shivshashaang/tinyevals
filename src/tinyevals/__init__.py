@@ -2,6 +2,7 @@
 
 from tinyevals.graders import contains, exact_match, numeric_close
 from tinyevals.models import Case, CaseResult, Grade
+from tinyevals.report import Summary, print_table, summarize
 from tinyevals.runner import Grader, run
 
 __all__ = [
@@ -9,9 +10,12 @@ __all__ = [
     "CaseResult",
     "Grade",
     "Grader",
+    "Summary",
     "contains",
     "exact_match",
     "numeric_close",
+    "print_table",
     "run",
+    "summarize",
 ]
 __version__ = "0.0.1"
