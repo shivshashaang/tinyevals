@@ -24,4 +24,4 @@ __all__ = [
     "save_results",
     "summarize",
 ]
-__version__ = "0.0.1"  # the single source of truth; pyproject reads it
+__version__ = "0.1.0"  # the single source of truth; pyproject reads it

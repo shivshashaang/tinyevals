@@ -172,3 +172,23 @@ maintainer, then fixed what was real. 111 → 128 tests.
 
 **Interview line:** "A review isn't a list of everything — it's deciding what's a real bug for a
 real user. The numpy one mattered because my own project would have hit it the next day."
+
+## Step 8 — Docs and release prep
+
+**Built:** final README (install, quickstart, one section per grader, LLM judge, reports/JSONL,
+design choices), `CHANGELOG.md` for 0.1.0, version 0.1.0, PyPI classifiers (`Typing :: Typed`,
+3.10–3.13), and `.github/workflows/release.yml`.
+
+**Release workflow:** triggered on `release: published`. A `build` job checks that the tag equals
+`v<__version__>` (so a mistagged release fails before anything uploads), runs `python -m build`,
+and uploads `dist/`. A separate `publish` job — the only one with `id-token: write`, in the `pypi`
+environment — downloads the artifact and runs `pypa/gh-action-pypi-publish`. No token stored
+anywhere: PyPI trusts a short-lived OIDC token from this exact repo/workflow/environment.
+
+**Verified locally:** `python -m build` → sdist + wheel; `twine check` passes; wheel installed in a
+fresh venv (outside the repo) pulls only pydantic, `import tinyevals` doesn't load anthropic,
+`examples/quickstart.py` prints the table, and the adapter's ImportError message is shown when the
+extra is missing. Checked that the name `tinyevals` is unclaimed on PyPI and TestPyPI.
+
+**Interview line:** "Trusted publishing means there's no PyPI token to leak — GitHub proves to PyPI
+which repo and workflow is asking, and only the publish job gets that permission."
