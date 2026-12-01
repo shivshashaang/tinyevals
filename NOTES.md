@@ -100,3 +100,28 @@ Pydantic model (`score: float` in [0, 1], `reason: str = ""`) and becomes a `Gra
 
 **Interview line:** "The judge is dependency-injected — the grader takes any `str -> str`
 function — so the library is provider-agnostic and the tests are deterministic fakes, never API calls."
+
+## Step 6 — Optional Anthropic adapter
+
+**Built:** extra `tinyevals[anthropic]`, `tinyevals.adapters.anthropic.anthropic_judge(model,
+max_tokens=300) -> Judge`, and `examples/llm_judge.py` (3 answers, one deliberately wrong, graded
+by Claude). Tests swap in a fake `anthropic` module via `sys.modules` — no network, no key.
+
+**Design choices:**
+- `import anthropic` happens inside the function, so `import tinyevals` never loads the SDK
+  (a test asserts this). Missing SDK → `ImportError` that tells you the exact `pip install`.
+- `model` has no default: model choice (and cost) is the user's call; the example uses
+  `claude-opus-5-5`.
+- The adapter is thin: one `messages.create`, join the text blocks. A refusal or an empty reply
+  cut off by `max_tokens` raises a clear `RuntimeError` *inside the judge*, which `llm_judge`
+  already turns into `"judge error: RuntimeError: ..."`. Error handling lives in one place.
+- Not on the top-level API — `tinyevals.adapters.anthropic` is an explicit import, matching
+  "provider SDKs are optional".
+- `anthropic>=0.51`: I first wrote `>=0.40`, then ran mypy against 0.40 on Python 3.10 and it
+  failed — the `"refusal"` stop reason only entered the SDK's types in 0.51. Verified 0.51 passes.
+- The SDK is also in `[dev]` so mypy checks the adapter against real SDK types in CI.
+- `max_tokens=300` is the plan's default; thinking models can spend that before answering, so
+  the docstring says so and the example passes 1024.
+
+**Interview line:** "Adapters are just functions that return a `str -> str` judge; the SDK is an
+optional extra imported lazily, so the core library has exactly one dependency: pydantic."

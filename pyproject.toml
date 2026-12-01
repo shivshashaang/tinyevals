@@ -13,7 +13,8 @@ authors = [{ name = "Shivshashaang Haribhaskar" }]
 dependencies = ["pydantic>=2.11"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff", "mypy"]
+anthropic = ["anthropic>=0.51"]
+dev = ["pytest>=8", "ruff", "mypy", "anthropic>=0.51"]
 
 [project.urls]
 Repository = "https://github.com/shivshashaang/tinyevals"
