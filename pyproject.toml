@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tinyevals"
+version = "0.0.1"
+description = "Small, typed evals for functions and LLMs: cases, graders, and a runner."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Shivshashaang Haribhaskar" }]
+dependencies = ["pydantic>=2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff", "mypy"]
+
+[project.urls]
+Repository = "https://github.com/shivshashaang/tinyevals"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tinyevals"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.mypy]
+strict = true
